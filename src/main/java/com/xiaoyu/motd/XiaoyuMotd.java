@@ -1,21 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.kyori.adventure.text.Component
- *  net.kyori.adventure.text.ObjectComponent
- *  net.kyori.adventure.text.TextComponent
- *  net.kyori.adventure.text.format.NamedTextColor
- *  net.kyori.adventure.text.format.ShadowColor
- *  net.kyori.adventure.text.format.TextColor
- *  net.kyori.adventure.text.object.ObjectContents
- *  net.kyori.adventure.text.object.PlayerHeadObjectContents
- *  net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
- *  net.kyori.adventure.util.ARGBLike
- *  org.bukkit.command.CommandExecutor
- *  org.bukkit.command.TabCompleter
- *  org.bukkit.plugin.java.JavaPlugin
- */
 package com.xiaoyu.motd;
 
 import com.xiaoyu.motd.commands.MainCommand;
@@ -59,8 +41,8 @@ extends JavaPlugin {
         this.saveDefaultConfig();
         MainCommand mainCommand = new MainCommand(this);
         MainCommandTabCompleter tabCompleter = new MainCommandTabCompleter(this);
-        Objects.requireNonNull(this.getCommand("xiaoyumotd")).setExecutor((CommandExecutor)mainCommand);
-        Objects.requireNonNull(this.getCommand("xiaoyumotd")).setTabCompleter((TabCompleter)tabCompleter);
+        Objects.requireNonNull(this.getCommand("xiaoyumotd")).setExecutor(mainCommand);
+        Objects.requireNonNull(this.getCommand("xiaoyumotd")).setTabCompleter(tabCompleter);
         try {
             Path imagesDir = this.getDataFolder().toPath().resolve("images");
             Path cacheDir = this.getDataFolder().toPath().resolve("cache");
@@ -83,21 +65,21 @@ extends JavaPlugin {
             }
             InputStream inputStream = this.getResource(resourcePath);
             if (inputStream == null) {
-                this.getLogger().warning("\u672a\u627e\u5230\u9ed8\u8ba4\u8d44\u6e90\u6587\u4ef6: " + resourcePath);
+                this.getLogger().warning("未找到默认资源文件: " + resourcePath);
                 return;
             }
             Files.copy(inputStream, targetPath, new CopyOption[0]);
-            this.getLogger().info("\u521b\u5efa\u9ed8\u8ba4\u6587\u4ef6: " + String.valueOf(targetPath.getFileName()));
+            this.getLogger().info("创建默认文件: " + targetPath.getFileName());
             inputStream.close();
         }
         catch (IOException e) {
-            this.getLogger().warning("\u521b\u5efa\u9ed8\u8ba4\u6587\u4ef6\u5931\u8d25 " + resourcePath + " \u9519\u8bef: " + e.getMessage());
+            this.getLogger().warning("创建默认文件失败 " + resourcePath + " 错误: " + e.getMessage());
         }
     }
 
     public void onDisable() {
         if (!this.activeUploadTasks.isEmpty()) {
-            this.getLogger().info("\u6b63\u5728\u53d6\u6d88 " + this.activeUploadTasks.size() + " \u4e2a\u56fe\u7247\u4e0a\u4f20\u4efb\u52a1\u3002");
+            this.getLogger().info("正在取消 " + this.activeUploadTasks.size() + " 个图片上传任务。");
             for (boolean[] cancelFlag : this.activeUploadTasks) {
                 cancelFlag[0] = true;
             }
@@ -131,30 +113,29 @@ extends JavaPlugin {
         Path cacheFilePath = this.getDataFolder().toPath().resolve("cache").resolve(imageFileTxt);
         List<String> textureSources = this.loadTextureSources(cacheFilePath);
         if (textureSources.isEmpty()) {
-            this.getLogger().warning("\u672a\u52a0\u8f7d\u7f13\u5b58\uff0c\u8bf7\u5148\u4f7f\u7528\u63d2\u4ef6\u547d\u4ee4\u521b\u5efa\u56fe\u7247\u7f13\u5b58\u3002");
+            this.getLogger().warning("未加载缓存，请先使用插件命令创建图片缓存。");
             return;
         }
         List<String> unsignedTextureValues = textureSources.stream().map(this::toUnsignedTextureValue).toList();
-        Component motd = this.buildUnsignedHeadMotd(unsignedTextureValues).color((TextColor)NamedTextColor.WHITE).shadowColor((ARGBLike)ShadowColor.shadowColor((int)-1));
+        Component motd = this.buildUnsignedHeadMotd(unsignedTextureValues).color(NamedTextColor.WHITE).shadowColor(ShadowColor.shadowColor(-1));
         this.getServer().motd(motd);
     }
 
     private List<String> loadTextureSources(Path cacheFilePath) {
         if (!Files.exists(cacheFilePath, new LinkOption[0])) {
-            this.getLogger().warning("\u672a\u627e\u5230\u7f13\u5b58\u6587\u4ef6: " + String.valueOf(cacheFilePath.getFileName()));
+            this.getLogger().warning("未找到缓存文件: " + cacheFilePath.getFileName());
             return List.of();
         }
         try {
-            boolean isObfuscated;
             List<String> lines = Files.readAllLines(cacheFilePath, StandardCharsets.UTF_8);
-            boolean bl = isObfuscated = !lines.isEmpty() && CacheObf.isObfuscated(lines.getFirst());
+            boolean isObfuscated = !lines.isEmpty() && CacheObf.isObfuscated(lines.getFirst());
             if (isObfuscated) {
                 return lines.stream().map(CacheObf::deobfuscate).map(String::trim).filter(line -> !line.isEmpty()).toList();
             }
             return lines.stream().map(String::trim).filter(line -> !line.isEmpty()).toList();
         }
         catch (IOException ex) {
-            this.getLogger().log(Level.SEVERE, "\u7f13\u5b58\u6587\u4ef6\u8bfb\u53d6\u5931\u8d25: " + String.valueOf(cacheFilePath), ex);
+            this.getLogger().log(Level.SEVERE, "缓存文件读取失败: " + cacheFilePath, ex);
             return List.of();
         }
     }
@@ -176,14 +157,14 @@ extends JavaPlugin {
         for (int row = 0; row < actualRows; ++row) {
             if (row > 0) {
                 Component withNewline = motd.appendNewline();
-                if (((String)GsonComponentSerializer.gson().serialize(withNewline)).length() > 32000) break;
+                if (GsonComponentSerializer.gson().serialize(withNewline).length() > 32000) break;
                 motd = withNewline;
             }
             for (int col = 0; col < 33 && addedHeads < totalHeads; ++addedHeads, ++col) {
                 String textureValue = unsignedTextureValues.get(addedHeads);
-                ObjectComponent head = Component.object((ObjectContents)ObjectContents.playerHead().profileProperty(PlayerHeadObjectContents.property((String)"textures", (String)textureValue)).hat(true).build());
-                Component candidate = motd.append((Component)head);
-                if (((String)GsonComponentSerializer.gson().serialize(candidate)).length() > 32000) {
+                ObjectComponent head = Component.object(ObjectContents.playerHead().profileProperty(PlayerHeadObjectContents.property("textures", textureValue)).hat(true).build());
+                Component candidate = motd.append(head);
+                if (GsonComponentSerializer.gson().serialize(candidate).length() > 32000) {
                     row = actualRows;
                     break;
                 }
@@ -191,7 +172,7 @@ extends JavaPlugin {
             }
             if (addedHeads >= totalHeads) break;
         }
-        this.getLogger().info("\u56fe\u7247\u52a0\u8f7d\u6210\u529f: " + addedHeads + "/" + totalHeads + " \u5934\u9885 " + actualRows + " \u884c\u3002");
+        this.getLogger().info("图片加载成功: " + addedHeads + "/" + totalHeads + " 头颅 " + actualRows + " 行。");
         return motd;
     }
 }

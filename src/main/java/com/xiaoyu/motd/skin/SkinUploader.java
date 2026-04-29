@@ -1,6 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package com.xiaoyu.motd.skin;
 
 import com.google.gson.JsonObject;
@@ -19,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
@@ -39,26 +35,23 @@ public class SkinUploader {
     private static final String VISIBILITY = "public";
     private static final int MAX_POLL_MINUTES = 30;
     private static final String USER_AGENT = "motd-maker/1.0 (+java)";
-    private static final Set<String> IMAGE_EXTENSIONS = new HashSet<String>(Arrays.asList(".png", ".jpg", ".jpeg", ".webp"));
-    private static final Set<String> FINAL_FAILURE_STATUSES = new HashSet<String>(Arrays.asList("failed", "error", "cancelled", "canceled"));
+    private static final Set<String> IMAGE_EXTENSIONS = new HashSet<>(Arrays.asList(".png", ".jpg", ".jpeg", ".webp"));
+    private static final Set<String> FINAL_FAILURE_STATUSES = new HashSet<>(Arrays.asList("failed", "error", "cancelled", "canceled"));
 
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
     public static UploadSkinsResult uploadSkins(UploadSkinsOptions options, String apiKey, ProgressCallback callback, boolean[] cancelFlag) throws IOException, InterruptedException {
         String tmpDir = options.tmpDir() != null ? options.tmpDir() : "tmp";
         String outputPath = options.outputPath() != null ? options.outputPath() : "uploaded_skins.txt";
         List<File> files = SkinUploader.getSkinFiles(tmpDir);
         if (files.isEmpty()) {
-            throw new IOException("\u5728 " + tmpDir + " \u4e2d\u672a\u627e\u5230\u56fe\u7247\u6587\u4ef6\u3002");
+            throw new IOException("在 " + tmpDir + " 中未找到图片文件。");
         }
-        Path path = Paths.get(outputPath, new String[0]);
-        Files.write(path, new byte[0], new OpenOption[0]);
-        ArrayList<FileResult> results = new ArrayList<FileResult>();
+        Path path = Paths.get(outputPath);
+        Files.write(path, new byte[0]);
+        ArrayList<FileResult> results = new ArrayList<>();
         for (int i = 0; i < files.size(); ++i) {
             results.add(new FileResult("pending", null));
         }
-        ConcurrentHashMap<String, SubmittedJob> pendingJobs = new ConcurrentHashMap<String, SubmittedJob>();
+        ConcurrentHashMap<String, SubmittedJob> pendingJobs = new ConcurrentHashMap<>();
         RateLimiter rateLimiter = new RateLimiter();
         SyncLock syncLock = new SyncLock();
         boolean[] submissionComplete = new boolean[]{false};
@@ -75,7 +68,7 @@ public class SkinUploader {
             File file = files.get(index);
             String fileName = file.getName();
             if (callback != null) {
-                callback.onProgress("\u4e0a\u4f20\u8fdb\u5ea6: " + (index + 1) + "/" + files.size());
+                callback.onProgress("上传进度: " + (index + 1) + "/" + files.size());
             }
             try {
                 SubmitResult submit = SkinUploader.submitQueueJob(file, apiKey, rateLimiter);
@@ -88,25 +81,22 @@ public class SkinUploader {
                     continue;
                 }
                 pendingJobs.put(submit.jobId, new SubmittedJob(index, fileName, System.currentTimeMillis()));
-                SyncLock syncLock2 = syncLock;
-                synchronized (syncLock2) {
+                synchronized (syncLock) {
                     syncLock.notify();
-                    continue;
                 }
             }
             catch (Exception e) {
                 results.set(index, new FileResult("failed", null));
                 if (callback == null) continue;
-                callback.onProgress("\u53d1\u751f\u9519\u8bef: " + fileName + " - " + e.getMessage());
+                callback.onProgress("发生错误: " + fileName + " - " + e.getMessage());
             }
         }
-        SyncLock index = syncLock;
-        synchronized (index) {
+        synchronized (syncLock) {
             submissionComplete[0] = true;
             syncLock.notify();
         }
         pollerThread.join();
-        ArrayList<String> orderedUrls = new ArrayList<String>();
+        ArrayList<String> orderedUrls = new ArrayList<>();
         int successfulCount = 0;
         for (FileResult result : results) {
             if (!"success".equals(result.status) || result.skinUrl == null) continue;
@@ -114,17 +104,17 @@ public class SkinUploader {
             ++successfulCount;
         }
         if (!orderedUrls.isEmpty()) {
-            Files.writeString(path, (CharSequence)String.join((CharSequence)System.lineSeparator(), orderedUrls), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            Files.writeString(path, String.join(System.lineSeparator(), orderedUrls), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         }
         if (callback != null) {
-            callback.onProgress("\u4e0a\u4f20\u5b8c\u6210: " + successfulCount + "/" + files.size());
+            callback.onProgress("上传完成: " + successfulCount + "/" + files.size());
         }
         return new UploadSkinsResult(outputPath, files.size(), successfulCount, cancelFlag[0]);
     }
 
     private static List<File> getSkinFiles(String dirPath) throws IOException {
-        try (Stream<Path> stream = Files.walk(Paths.get(dirPath, new String[0]), new FileVisitOption[0]);){
-            List<File> list = stream.filter(x$0 -> Files.isRegularFile(x$0, new LinkOption[0])).map(Path::toFile).filter(file -> {
+        try (Stream<Path> stream = Files.walk(Paths.get(dirPath), new FileVisitOption[0]);){
+            return stream.filter(x$0 -> Files.isRegularFile(x$0, new LinkOption[0])).map(Path::toFile).filter(file -> {
                 String name = file.getName().toLowerCase();
                 return IMAGE_EXTENSIONS.stream().anyMatch(name::endsWith);
             }).sorted((f1, f2) -> {
@@ -139,7 +129,6 @@ public class SkinUploader {
                     return name1.compareTo(name2);
                 }
             }).collect(Collectors.toList());
-            return list;
         }
     }
 
@@ -187,30 +176,26 @@ public class SkinUploader {
             rateLimiter.updateFromRateLimit(parsed.getAsJsonObject("rateLimit"));
         }
         if ((responseCode = conn.getResponseCode()) != 200 && responseCode != 202) {
-            throw new IOException("\u63d0\u4ea4\u961f\u5217\u5931\u8d25: " + file.getName() + " \u72b6\u6001\u7801: " + conn.getResponseCode());
+            throw new IOException("提交队列失败: " + file.getName() + " 状态码: " + conn.getResponseCode());
         }
         String jobId = null;
         if (parsed.has("job") && parsed.getAsJsonObject("job").has("id")) {
             jobId = parsed.getAsJsonObject("job").get("id").getAsString();
         }
         if (jobId == null) {
-            throw new IOException("\u63d0\u4ea4\u6210\u529f\u4f46\u672a\u8fd4\u56de\u4efb\u52a1\u7f16\u53f7: " + file.getName());
+            throw new IOException("提交成功但未返回任务编号: " + file.getName());
         }
         String status = parsed.has("job") && parsed.getAsJsonObject("job").has("status") ? parsed.getAsJsonObject("job").get("status").getAsString().toLowerCase() : "unknown";
         String skinUrl = SkinUploader.extractSkinUrl(parsed);
         return new SubmitResult(jobId, status, skinUrl);
     }
 
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
     private static void pollQueuedJobs(Map<String, SubmittedJob> pendingJobs, List<FileResult> results, String apiKey, RateLimiter rateLimiter, ProgressCallback callback, boolean[] submissionComplete, Object lockObject, boolean[] cancelFlag) throws InterruptedException {
         long lastProgressTime = 0L;
         int totalJobs = results.size();
         while (!cancelFlag[0]) {
             if (pendingJobs.isEmpty()) {
-                Object object = lockObject;
-                synchronized (object) {
+                synchronized (lockObject) {
                     if (submissionComplete[0]) {
                         break;
                     }
@@ -218,7 +203,7 @@ public class SkinUploader {
                     continue;
                 }
             }
-            ArrayList<String> jobIds = new ArrayList<String>(pendingJobs.keySet());
+            ArrayList<String> jobIds = new ArrayList<>(pendingJobs.keySet());
             for (String jobId : jobIds) {
                 SubmittedJob submitted = pendingJobs.get(jobId);
                 if (submitted == null) continue;
@@ -226,7 +211,7 @@ public class SkinUploader {
                     pendingJobs.remove(jobId);
                     results.set(submitted.index, new FileResult("failed", null));
                     if (callback == null) continue;
-                    callback.onProgress("\u4e0a\u4f20\u8d85\u65f6: " + submitted.fileName);
+                    callback.onProgress("上传超时: " + submitted.fileName);
                     continue;
                 }
                 try {
@@ -242,22 +227,21 @@ public class SkinUploader {
                     pendingJobs.remove(jobId);
                     results.set(submitted.index, new FileResult("failed", null));
                     if (callback == null) continue;
-                    callback.onProgress("\u4e0a\u4f20\u8d85\u65f6: " + submitted.fileName);
+                    callback.onProgress("上传超时: " + submitted.fileName);
                 }
                 catch (Exception e) {
                     if (callback == null) continue;
-                    callback.onProgress("\u4e0a\u4f20\u8d85\u65f6: " + submitted.fileName);
+                    callback.onProgress("上传超时: " + submitted.fileName);
                 }
             }
             if (pendingJobs.isEmpty()) continue;
             long completedCount = results.stream().filter(r -> !"pending".equals(r.status)).count();
             long currentTime = System.currentTimeMillis();
             if (callback != null && currentTime - lastProgressTime > 5000L) {
-                callback.onProgress("\u4e0a\u4f20\u961f\u5217: " + completedCount + "/" + totalJobs);
+                callback.onProgress("上传队列: " + completedCount + "/" + totalJobs);
                 lastProgressTime = currentTime;
             }
-            Object object = lockObject;
-            synchronized (object) {
+            synchronized (lockObject) {
                 lockObject.wait(5000L);
             }
         }
@@ -276,7 +260,7 @@ public class SkinUploader {
             rateLimiter.updateFromRateLimit(parsed.getAsJsonObject("rateLimit"));
         }
         if (conn.getResponseCode() != 200) {
-            throw new IOException("\u83b7\u53d6\u4efb\u52a1\u72b6\u6001\u5931\u8d25: " + jobId + " \u72b6\u6001\u7801: " + conn.getResponseCode());
+            throw new IOException("获取任务状态失败: " + jobId + " 状态码: " + conn.getResponseCode());
         }
         return parsed;
     }

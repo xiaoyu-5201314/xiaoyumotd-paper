@@ -1,10 +1,6 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package com.xiaoyu.motd.utils;
 
 import java.awt.image.BufferedImage;
-import java.awt.image.RenderedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,7 +20,7 @@ public class ImageMaker {
         String inputPath = options.inputPath() != null ? options.inputPath() : "MOTD.png";
         String outputDir = options.outputDir() != null ? options.outputDir() : "tmp";
         boolean cleanOutputDir = options.cleanOutputDir();
-        Path outputPath = Paths.get(outputDir, new String[0]);
+        Path outputPath = Paths.get(outputDir);
         if (cleanOutputDir && Files.exists(outputPath, new LinkOption[0])) {
             ImageMaker.deleteDirectory(outputPath.toFile());
         }
@@ -32,27 +28,27 @@ public class ImageMaker {
         File sourceFile = new File(inputPath);
         BufferedImage source = ImageIO.read(sourceFile);
         if (source == null) {
-            throw new IOException("\u65e0\u6cd5\u4ece " + inputPath + " \u8bfb\u53d6\u56fe\u7247\u3002");
+            throw new IOException("无法从 " + inputPath + " 读取图片。");
         }
         int width = source.getWidth();
         int height = source.getHeight();
         int columns = width / 8;
         int rows = height / 8;
         if (columns == 0 || rows == 0) {
-            throw new IllegalArgumentException(inputPath + " \u7684\u56fe\u7247\u89c4\u683c\u5c0f\u4e8e 8x8");
+            throw new IllegalArgumentException(inputPath + " 的图片规格小于 8x8");
         }
         int tileId = 0;
         for (int row = 0; row < rows; ++row) {
             for (int column = 0; column < columns; ++column) {
                 BufferedImage tile = source.getSubimage(column * 8, row * 8, 8, 8);
-                BufferedImage output = new BufferedImage(64, 64, 2);
+                BufferedImage output = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
                 for (int y = 0; y < 8; ++y) {
                     for (int x = 0; x < 8; ++x) {
                         output.setRGB(8 + x, 8 + y, tile.getRGB(x, y));
                     }
                 }
                 File outputFile = new File(outputDir, "skin_" + tileId + ".png");
-                ImageIO.write((RenderedImage)output, "PNG", outputFile);
+                ImageIO.write(output, "PNG", outputFile);
                 ++tileId;
             }
         }

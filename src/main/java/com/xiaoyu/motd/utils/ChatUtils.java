@@ -1,10 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  org.bukkit.command.CommandSender
- *  org.bukkit.entity.Player
- */
 package com.xiaoyu.motd.utils;
 
 import org.bukkit.command.CommandSender;
@@ -15,12 +8,12 @@ public class ChatUtils {
 
     public static void sendMessage(CommandSender sender, String message) {
         String fullMessage = prefix + message;
-        sender.sendMessage(fullMessage.replace("&", "\u00a7"));
+        sender.sendMessage(fullMessage.replace("&", "§"));
     }
 
     public static void sendMessage(Player sender, String message) {
         String fullMessage = prefix + message;
-        sender.sendMessage(fullMessage.replace("&", "\u00a7"));
+        sender.sendMessage(fullMessage.replace("&", "§"));
     }
 }
 

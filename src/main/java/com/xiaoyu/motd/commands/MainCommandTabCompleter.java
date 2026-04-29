@@ -1,13 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  org.bukkit.command.Command
- *  org.bukkit.command.CommandSender
- *  org.bukkit.command.TabCompleter
- *  org.jetbrains.annotations.NotNull
- *  org.jetbrains.annotations.Nullable
- */
 package com.xiaoyu.motd.commands;
 
 import com.xiaoyu.motd.XiaoyuMotd;
@@ -31,8 +21,9 @@ public record MainCommandTabCompleter(XiaoyuMotd plugin) implements TabCompleter
     private static final List<String> IMAGE_EXTENSIONS = Arrays.asList(".png", ".jpg", ".jpeg", ".webp");
 
     @Nullable
+    @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String[] args) {
-        List<String> completions = new ArrayList<String>();
+        List<String> completions = new ArrayList<>();
         if (args.length == 1) {
             String input = args[0].toLowerCase();
             completions = SUB_COMMANDS.stream().filter(cmd -> cmd.startsWith(input)).collect(Collectors.toList());
@@ -44,7 +35,7 @@ public record MainCommandTabCompleter(XiaoyuMotd plugin) implements TabCompleter
     }
 
     private List<String> getImageFiles(String input) {
-        ArrayList<String> files = new ArrayList<String>();
+        ArrayList<String> files = new ArrayList<>();
         try {
             Path imagesDir = this.plugin.getDataFolder().toPath().resolve("images");
             if (!Files.exists(imagesDir, new LinkOption[0])) {
@@ -63,8 +54,7 @@ public record MainCommandTabCompleter(XiaoyuMotd plugin) implements TabCompleter
                 files.add(fileName);
             }
         }
-        catch (Exception exception) {
-            // empty catch block
+        catch (Exception ignored) {
         }
         return files;
     }

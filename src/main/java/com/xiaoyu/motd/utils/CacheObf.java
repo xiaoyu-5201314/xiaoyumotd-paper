@@ -1,6 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package com.xiaoyu.motd.utils;
 
 import java.nio.charset.StandardCharsets;

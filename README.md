@@ -65,6 +65,12 @@ api-key: "你的_API_KEY"
 
 ---
 
+## 📜 参考与致谢
+
+该插件的实现思路及技术方案参考了 [PuddingKC 的教程](https://www.puddingkc.com/pages/f7a588/)。感谢其在 Minecraft MOTD 创新展示方面的探索与分享。
+
+---
+
 ## ⚠️ 注意事项
 
 - 图片大小直接影响 MOTD 的加载速度和协议包大小（最大支持 32,000 字符）。

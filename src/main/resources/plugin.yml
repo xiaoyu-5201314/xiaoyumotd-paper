@@ -1,0 +1,11 @@
+main: com.xiaoyu.motd.XiaoyuMotd
+name: XiaoyuMotd
+version: 1.0.0
+api-version: "1.21"
+author: xiaoyu
+permissions:
+  xiaoyumotd.admin:
+    default: op
+commands:
+  xiaoyumotd:
+    permission: xiaoyumotd.admin
